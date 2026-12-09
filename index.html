@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GATE Control Lab</title>
+<meta name="description" content="Interactive Nyquist, Bode, range-of-K and principle-of-argument lab for GATE control systems, with worked solutions and practice questions. One self-contained HTML file: no internet, no installation.">
+<style>
+/* VOICE everyday study tool: precise, calm, exam-focused
+   IDEA an engineering graph-paper worksheet under a blueprint-blue title band
+   PICTURE the live Nyquist plot itself, large, ink-blue curve, red critical point, verdict stamp
+   COLOUR white paper, blueprint blue band, ink #13202e; red marks the critical point, green = stable
+   TYPE system sans 600 titles + system sans text; system monospace for formulas and readouts (no web fonts: works offline)
+   LAYOUT laptop: band, input strip, plot 63% | worked solution 37%; phone: title, plot, controls, solution */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d131b);--ink:light-dark(#13202e,#e6edf5);--muted:light-dark(#536273,#9aa9bb);--band:light-dark(#1446a0,#123477);--panel:light-dark(#f2f6fb,#141d28);--line:light-dark(#d3dce7,#283445);--grid:light-dark(#e8eff8,#162130);--grid2:light-dark(#c7d6ea,#24354c);--axis:light-dark(#7a8899,#71839a);--blue:light-dark(#1554d1,#72abff);--blue2:light-dark(#86a8e6,#4673c2);--red:light-dark(#d7263d,#ff6b7b);--green:light-dark(#18874a,#4bd08a);--amber:light-dark(#a76100,#f2a93b);--purple:light-dark(#6b34c9,#bb98ff);--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono","Roboto Mono",Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+.top{background:var(--band);color:#fff;padding:18px max(4vw,16px) 0}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+.top h1{margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:600}
+.top p{margin:0;color:#dbe6fb;font-size:16px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:14px}
+.tabs a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 16px;color:#fff;text-decoration:none;font-weight:500;border-radius:10px 10px 0 0}
+.tabs a:hover{background:rgba(255,255,255,.12)}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:2px solid #fff;outline-offset:-5px}
+.inputs{padding:14px max(4vw,16px) 12px;border-bottom:1px solid var(--line)}
+.inputs[hidden]{display:none}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+.f{display:grid;gap:3px;font-size:14px;color:var(--muted)}
+.f.grow{flex:1 1 320px}
+input[type=text],input[type=number],select{font:16px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+select{font-family:var(--sans)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--blue);min-height:44px;margin:0}
+.knum{width:7.5em}.tnum{width:6em}
+.kslide{width:200px}
+button{font:500 15px var(--sans);min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--band);border-color:var(--band);color:#fff}
+.hint{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.hint code{font:14px var(--mono);color:var(--ink)}
+.err{margin:6px 0 0;color:var(--red);font-weight:500}
+.err:empty{display:none}
+.view{display:none;padding:16px max(4vw,16px) 28px}
+.view.on{display:block}
+.split{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:20px;align-items:start}
+.split.even{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.fig{position:relative;min-height:340px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.big{height:min(64vh,600px);min-height:360px}
+.fig.mid{height:300px;min-height:260px}
+.fig.mini{height:170px;min-height:150px}
+.fig.tall{height:min(76vh,660px);min-height:440px}
+#fig-nyq canvas{touch-action:pan-y;cursor:grab}
+#fig-s canvas{cursor:crosshair}
+.zhint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:8px;background:color-mix(in srgb,var(--ink) 82%,transparent);color:var(--bg);font-size:15px;pointer-events:none;opacity:0;transition:opacity .25s}
+.zhint.on{opacity:1}
+.stamp{position:absolute;left:66px;top:20px;padding:6px 12px;border:2px solid currentColor;border-radius:8px;background:color-mix(in srgb,var(--bg) 90%,transparent);font:600 15px/1.35 var(--mono);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted);margin:6px 0 2px}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{display:inline-block;width:22px;border-top:3px solid}
+.readout{font:14px/1.5 var(--mono);color:var(--purple);min-height:3em;margin:2px 0 4px}
+.wrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.wrow b{font-weight:600;font-size:15px}
+.toggles{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.minis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+.cap{font-size:14px;color:var(--muted);margin:0 0 2px}
+.sol{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px 16px;font-size:15px}
+.sol h2{font-size:20px;line-height:1.2;margin:2px 0 8px}
+.sol h3{font-size:15px;margin:14px 0 4px;color:var(--blue)}
+.sol p{margin:2px 0}
+.sol .m,.mono{font-family:var(--mono)}
+.sol .m{font-size:14px;overflow-wrap:anywhere}
+.good{color:var(--green);font-weight:600}
+.bad{color:var(--red);font-weight:600}
+.warn{color:var(--amber)}
+.note{color:var(--muted);font-style:italic}
+.key{color:var(--blue);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+.scroll{overflow-x:auto}
+.argctl{display:grid;gap:10px}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px}
+.sl output{font-family:var(--mono);text-align:right}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.seg input{accent-color:var(--blue)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.qhead{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.score{font:600 16px var(--sans);margin-left:auto}
+.qtext{white-space:pre-wrap;font-size:17px;line-height:1.5;margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.qtag{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:16px/1.45 var(--sans);color:var(--ink);min-height:48px}
+.opt b{font-family:var(--mono);color:var(--muted);flex:none}
+.opt[aria-checked=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.opt.right{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg))}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.fb{font-size:18px;font-weight:600;min-height:1.6em;margin:10px 0 4px}
+.expl{white-space:pre-wrap;font:14px/1.6 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-wrap:anywhere}
+.expl:empty{display:none}
+.notes{max-width:1180px}
+.notes h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.01em;margin:8px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.card h3{margin:0 0 6px;font-size:17px;color:var(--blue)}
+.card ul{margin:0;padding-left:1.15em}
+.card li{margin:4px 0}
+.eq{font-family:var(--mono);font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;display:block;overflow-wrap:anywhere}
+footer{padding:18px max(4vw,16px) 28px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.split,.split.even{grid-template-columns:minmax(0,1fr)}.fig.big{height:min(70vh,520px)}}
+@media(max-width:600px){.kslide{width:100%;flex:1 1 100%}.minis,.pair{grid-template-columns:minmax(0,1fr)}.stamp{left:56px;top:14px;font-size:13px}.top p{font-size:15px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--muted)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>GATE Control Lab</h1><p>Nyquist, Bode and stability, solved step by step</p></div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#nyquist" data-v="nyquist">Nyquist</a>
+    <a href="#bode" data-v="bode">Bode &amp; margins</a>
+    <a href="#gain" data-v="gain">Range of K</a>
+    <a href="#argument" data-v="argument">Principle of argument</a>
+    <a href="#practice" data-v="practice">GATE practice</a>
+    <a href="#notes" data-v="notes">Notes &amp; roadmap</a>
+  </nav>
+</header>
+
+<form class="inputs" id="inputs" autocomplete="off">
+  <div class="row">
+    <label class="f grow">Open-loop transfer function G(s)H(s)
+      <input type="text" id="expr" spellcheck="false" value="K/(s*(s+1)*(s+2))"></label>
+    <label class="f">Gain K<input type="number" id="knum" class="knum" step="any" min="0" value="2"></label>
+    <label class="f kslide">K slider (log scale)<input type="range" id="kslide" min="-2" max="3" step="0.005" value="0.301"></label>
+    <label class="f">Delay T (s)<input type="number" id="tnum" class="tnum" step="any" min="0" value="0"></label>
+    <button class="primary" id="go" type="submit">Analyze</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="f grow">GATE classics<select id="preset"></select></label>
+  </div>
+  <p class="hint">Type like <code>10(s+2)/(s(s+1)(s^2+4s+8))</code> — <code>^</code> for powers, <code>2s</code> and <code>(s+1)(s+2)</code> work. If <code>K</code> is not in the expression it multiplies the whole G(s)H(s). The delay box adds e<sup>−sT</sup>.</p>
+  <p class="err" id="err" role="alert"></p>
+</form>
+
+<main>
+<section class="view" id="v-nyquist" aria-label="Nyquist plot and stability">
+  <div class="split">
+    <div>
+      <div class="fig big" id="fig-nyq"><canvas aria-label="Nyquist plot"></canvas><div class="stamp" id="stamp"></div></div>
+      <div class="legend">
+        <span><i style="border-color:var(--blue)"></i>ω from 0⁺ to +∞</span>
+        <span><i style="border-color:var(--blue2);border-top-style:dashed"></i>ω from −∞ to 0⁻ (mirror)</span>
+        <span><i style="border-color:var(--red);border-top-style:dotted"></i>∞-radius arc from a jω-axis pole</span>
+        <span><i style="border-color:var(--purple)"></i>L(jω) at the cursor, green dashes = 1 + L</span>
+      </div>
+      <div class="wrow"><b>ω cursor</b><input type="range" id="wslide" min="0" max="1000" step="1" value="450" aria-label="Frequency cursor"><button type="button" id="play">Animate ω</button></div>
+      <div class="readout" id="readout"></div>
+      <div class="toggles">
+        <label class="chk"><input type="checkbox" id="o-neg" checked>Mirror half</label>
+        <label class="chk"><input type="checkbox" id="o-arcs" checked>∞ arcs</label>
+        <label class="chk"><input type="checkbox" id="o-sq" checked>Fit infinity on screen</label>
+        <label class="chk"><input type="checkbox" id="o-vec" checked>Vectors</label>
+        <span class="btns"><button type="button" id="zoom1">Zoom near −1</button><button type="button" id="fit">Fit view</button></span>
+      </div>
+      <p class="hint">Inside the dashed circle the plot is true to scale; outside it the radius is squeezed so |L| = ∞ becomes the dotted outer circle. Directions are untouched, so the number of encirclements of −1 is exact. Ctrl + scroll (or a two-finger pinch) zooms, dragging pans, double-click resets.</p>
+      <div class="minis">
+        <div><p class="cap">|L(jω)| in dB — same cursor</p><div class="fig mini" id="fig-mag"><canvas aria-label="Magnitude plot"></canvas></div></div>
+        <div><p class="cap">∠L(jω) in degrees — same cursor</p><div class="fig mini" id="fig-ph"><canvas aria-label="Phase plot"></canvas></div></div>
+      </div>
+    </div>
+    <aside class="sol" id="sol-nyq" aria-live="polite"></aside>
+  </div>
+</section>
+
+<section class="view" id="v-bode" aria-label="Bode plot and margins">
+  <div class="split">
+    <div>
+      <div class="fig tall" id="fig-bode"><canvas aria-label="Bode plot"></canvas></div>
+      <div class="toggles">
+        <label class="chk"><input type="checkbox" id="b-asym" checked>Straight-line asymptotes</label>
+        <label class="chk"><input type="checkbox" id="b-marg" checked>Gain and phase margins</label>
+        <label class="chk"><input type="checkbox" id="b-corn" checked>Corner frequencies</label>
+      </div>
+    </div>
+    <aside class="sol" id="sol-bode"></aside>
+  </div>
+</section>
+
+<section class="view" id="v-gain" aria-label="Range of K for stability">
+  <div class="row" style="margin-bottom:12px">
+    <label class="f">Sweep K from<input type="number" id="kmin" class="knum" step="any" value="0.001"></label>
+    <label class="f">to<input type="number" id="kmax" class="knum" step="any" value="10000"></label>
+    <button type="button" id="ksweep">Recompute</button>
+  </div>
+  <div class="split">
+    <div>
+      <p class="cap">Closed-loop RHP poles Z as K varies (green = stable; a half step means poles on the jω-axis)</p>
+      <div class="fig mid" id="fig-z"><canvas aria-label="Z versus K"></canvas></div>
+      <p class="cap" style="margin-top:12px">The K = 1 plot L₁(jω) with the moving critical point −1/K (purple ✕)</p>
+      <div class="fig big" id="fig-l1"><canvas aria-label="Nyquist plot of L1 with minus one over K"></canvas></div>
+    </div>
+    <aside class="sol" id="sol-gain"></aside>
+  </div>
+</section>
+
+<section class="view" id="v-argument" aria-label="Principle of the argument">
+  <div class="split even">
+    <div class="argctl">
+      <label class="f">F(s)<input type="text" id="fexpr" spellcheck="false" value="(s-1)(s^2+4s+5)/((s+1)(s-2)(s^2+2s+10))"></label>
+      <div class="btns"><button type="button" id="f-draw">Draw</button><button type="button" id="f-loop">Use 1 + G(s)H(s)</button><button type="button" id="f-def">Default</button></div>
+      <div class="seg" role="radiogroup" aria-label="Contour shape">
+        <label><input type="radio" name="shape" value="circle" checked>Circle</label>
+        <label><input type="radio" name="shape" value="D">Nyquist D-contour (right half-plane)</label>
+      </div>
+      <div class="sl"><label for="cx">Centre σ</label><input type="range" id="cx" min="-6" max="6" step="0.1" value="0"><output id="cxo">0</output></div>
+      <div class="sl"><label for="cy">Centre jω</label><input type="range" id="cy" min="-6" max="6" step="0.1" value="0"><output id="cyo">0</output></div>
+      <div class="sl"><label for="cr">Radius</label><input type="range" id="cr" min="0.2" max="15" step="0.1" value="2.5"><output id="cro">2.5</output></div>
+      <div class="toggles"><label class="chk"><input type="checkbox" id="f-sq" checked>Fit large |F| on screen</label><button type="button" id="f-play">Animate the trip around Γ</button></div>
+      <p class="hint">Tap or click in the s-plane to move the circle.</p>
+      <p class="err" id="f-err" role="alert"></p>
+      <div class="sol" id="sol-arg"></div>
+    </div>
+    <div class="pair">
+      <div><p class="cap">s-plane: contour Γ, clockwise</p><div class="fig big" id="fig-s"><canvas aria-label="s-plane contour"></canvas></div></div>
+      <div><p class="cap">F-plane: the image F(Γ)</p><div class="fig big" id="fig-f"><canvas aria-label="F-plane image"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-practice" aria-label="GATE practice questions">
+  <div class="split even">
+    <div>
+      <div class="qhead">
+        <label class="f grow">Topic<select id="topic"></select></label>
+        <button type="button" class="primary" id="q-new">New question</button>
+        <span class="score" id="score">Score 0 / 0</span>
+      </div>
+      <div class="qtext" id="qtext"></div>
+      <div class="opts" id="opts" role="radiogroup" aria-label="Options"></div>
+      <div class="btns"><button type="button" class="primary" id="q-submit">Submit answer</button><button type="button" id="q-plot">Show solution plot</button><button type="button" id="q-open">Open in Nyquist tab</button></div>
+      <p class="fb" id="fb" aria-live="polite"></p>
+      <div class="expl" id="expl"></div>
+    </div>
+    <div><div class="fig tall" id="fig-q"><canvas aria-label="Question figure"></canvas></div></div>
+  </div>
+</section>
+
+<section class="view notes" id="v-notes" aria-label="Notes and study roadmap">
+  <h2>Formula sheet</h2>
+  <div class="cards">
+    <div class="card"><h3>Why Nyquist</h3><ul>
+      <li>Closed-loop poles are the roots of 1 + G(s)H(s) = 0. Nyquist counts how many lie in the RHP using only the open-loop response L(jω) — it even works with time delays, where Routh fails.</li>
+      <li>It also measures how stable: the distance of the plot from −1 + j0 gives the gain and phase margins.</li></ul></div>
+    <div class="card"><h3>Principle of the argument</h3><ul>
+      <li>Go once round a closed contour Γ clockwise. F(Γ) encircles the origin clockwise <span class="eq">N = Z − P</span> times, Z and P being the zeros and poles of F inside Γ.</li>
+      <li>Reason: ∠F = Σ∠(s − zᵢ) − Σ∠(s − pⱼ), and each vector (s − q) turns a full revolution only if q is inside Γ.</li></ul></div>
+    <div class="card"><h3>Nyquist criterion</h3><ul>
+      <li>Take F(s) = 1 + L(s): its zeros are the closed-loop poles, its poles are the open-loop poles.</li>
+      <li>Encircling 0 by 1 + L is the same as encircling −1 + j0 by L. <span class="eq">Z = P + N   (N = net clockwise encirclements of −1)</span></li>
+      <li>Stable ⇔ Z = 0 ⇔ P counter-clockwise encirclements. Open-loop unstable systems can be closed-loop stable.</li>
+      <li>Books differ (some count counter-clockwise and write Z = P − N). Pick one convention and never mix.</li></ul></div>
+    <div class="card"><h3>The Nyquist contour</h3><ul>
+      <li>Up the jω-axis from −j∞ to +j∞, then a semicircle R → ∞ through the RHP: clockwise.</li>
+      <li>Poles on the jω-axis: detour round them with a tiny semicircle to the right, so they are not counted in P.</li>
+      <li>A pole of order k at s = 0 maps to an infinite-radius arc of k·180°, clockwise from ω = 0⁻ to 0⁺.</li>
+      <li>Strictly proper L(s): the big semicircle maps to the origin.</li></ul></div>
+    <div class="card"><h3>Sketching recipe, ω from 0⁺ to ∞</h3><ul>
+      <li>Start: Type 0 → finite K on the real axis; Type 1 → ∞∠−90°; Type 2 → ∞∠−180°; Type 3 → ∞∠−270°.</li>
+      <li>End: |L| → 0 entering along −90°·(n − m).</li>
+      <li>Real-axis crossing: solve Im L(jω) = 0 for ω_pc, then evaluate L(jω_pc). Imaginary-axis crossing: Re L(jω) = 0.</li>
+      <li>Type-1 asymptote: K/[s(1+sT₁)(1+sT₂)] approaches Re = −K(T₁ + T₂).</li>
+      <li>Mirror the curve for ω &lt; 0, close it with the ∞-arcs, mark the arrows.</li></ul></div>
+    <div class="card"><h3>Relative stability</h3><ul>
+      <li>Phase crossover ω_pc: ∠L = −180°. <span class="eq">GM = 1/|L(jω_pc)|,  GM(dB) = −20 log|L(jω_pc)|</span></li>
+      <li>Gain crossover ω_gc: |L| = 1. <span class="eq">PM = 180° + ∠L(jω_gc)</span></li>
+      <li>Crossing the negative real axis at −a means GM = 1/a and critical gain K_c = K/a.</li>
+      <li>Minimum-phase and open-loop stable: stable ⇔ GM &gt; 0 dB and PM &gt; 0° (ω_gc &lt; ω_pc). Otherwise trust only Z = P + N.</li>
+      <li>Second order: ζ ≈ PM/100 for PM below about 60°.</li></ul></div>
+    <div class="card"><h3>Bode essentials</h3><ul>
+      <li>Initial slope −20·type dB/dec; that line passes through 20 log K_v at ω = 1.</li>
+      <li>Real pole −20 dB/dec and real zero +20 dB/dec after the corner; a complex pair ±40 dB/dec at ωₙ, peaking when ζ &lt; 0.707.</li>
+      <li>The straight line is 3 dB off at a simple corner.</li>
+      <li>Delay e<sup>−sT</sup>: 0 dB, phase −57.3·ωT degrees. RHP zero: same magnitude as an LHP zero but phase lag.</li></ul></div>
+    <div class="card"><h3>Classic GATE results</h3><ul>
+      <li>K/[s(s+a)(s+b)]: ω_pc = √(ab), crossing −K/[ab(a+b)], stable for 0 &lt; K &lt; ab(a+b).</li>
+      <li>K/[(s+a)(s+b)(s+c)]: ω_pc = √(ab+bc+ca), K_c = (a+b+c)(ab+bc+ca) − abc.</li>
+      <li>K/[s(s+a)]: GM = ∞, PM = tan⁻¹(a/ω_gc).</li>
+      <li>K/[s²(s+a)]: unstable for every K &gt; 0 (Z = 2). K(s+b)/[s²(s+a)]: stable for all K if b &lt; a.</li>
+      <li>K e<sup>−sT</sup>/(s+1): ω_pc from ωT + tan⁻¹ω = π, K_c = √(1 + ω_pc²).</li>
+      <li>K(s+1)/[s(s−1)]: P = 1, stable for K &gt; 1.</li></ul></div>
+    <div class="card"><h3>Traps examiners set</h3><ul>
+      <li>Counting encirclements of the origin instead of −1 + j0.</li>
+      <li>Forgetting the infinite arcs of Type 1 and Type 2 systems — they often decide N.</li>
+      <li>Mixing clockwise and counter-clockwise conventions.</li>
+      <li>Counting jω-axis poles in P.</li>
+      <li>Judging an open-loop unstable system by the signs of GM and PM.</li>
+      <li>Missing a pole-zero cancellation in the RHP (a hidden unstable mode).</li></ul></div>
+  </div>
+  <h2 style="margin-top:28px">Seven-day roadmap: your resources and where to practise</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Day</th><th>Topic</th><th>Watch or read</th><th>Do it here</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Purpose of Nyquist and the critical point</td><td>NPTEL IIT Madras, week 10; Neso Academy, Nyquist Plot: Introduction</td><td>Nyquist tab, Type 0 preset: drag the ω cursor and watch L(jω) and 1 + L(jω)</td></tr>
+      <tr><td>2</td><td>Principle of the argument</td><td>Nyquist Stability Criterion, Part 1; Nise §10.3</td><td>Principle of argument tab: swallow a zero, then a pole, and press Animate</td></tr>
+      <tr><td>3</td><td>Sketching polar and Nyquist plots</td><td>Neso, Sketching Nyquist Plots; Nise §10.4; Ogata ch. 7</td><td>Sketch on paper first, then check Step 3 of the Nyquist tab; practice topics Start/end and Identify the plot</td></tr>
+      <tr><td>4</td><td>Integrators and jω-axis poles</td><td>Indentation section of the alternate text; Nise §10.4 skill assessment</td><td>Type 1, Type 2 and jω-axis presets; switch off ∞ arcs and see N go wrong</td></tr>
+      <tr><td>5</td><td>Z = P + N and stability</td><td>NPTEL IIT Delhi lecture 35; Neso, Nyquist Stability Criterion; Part 2 video; Nise §10.5</td><td>Open-loop unstable presets; practice topics Encirclements and Stability from a plot</td></tr>
+      <tr><td>6</td><td>Margins and range of K</td><td>Nise §10.5 examples</td><td>Bode &amp; margins tab and Range of K tab; practice topics Crossing &amp; GM, Phase margin, Range of K</td></tr>
+      <tr><td>7</td><td>PYQ marathon</td><td>GATE Overflow and ExamSIDE Nyquist PYQs</td><td>GATE practice, all topics: aim for 20 right in a row</td></tr>
+    </tbody></table></div>
+</section>
+</main>
+<footer>Runs entirely in your browser: no installation, no sign-in, nothing to download. Every result is computed live, so solve on paper first and use the page to check. Free and open source (MIT licence): <a href="https://github.com/shivabhumika/gate-control-lab">source code on GitHub</a>.</footer>
+
+<div id="palette" hidden><i data-k="bg" style="color:var(--bg)"></i><i data-k="ink" style="color:var(--ink)"></i><i data-k="muted" style="color:var(--muted)"></i><i data-k="panel" style="color:var(--panel)"></i><i data-k="grid" style="color:var(--grid)"></i><i data-k="grid2" style="color:var(--grid2)"></i><i data-k="axis" style="color:var(--axis)"></i><i data-k="blue" style="color:var(--blue)"></i><i data-k="blue2" style="color:var(--blue2)"></i><i data-k="red" style="color:var(--red)"></i><i data-k="green" style="color:var(--green)"></i><i data-k="amber" style="color:var(--amber)"></i><i data-k="purple" style="color:var(--purple)"></i></div>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
